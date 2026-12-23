@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>雨夜左转</title>
-<meta name="claude:search" content="第一人称雨夜开车小游戏。坐在驾驶座上，靠前窗和左后视镜把一辆蓝色面包车左转开进窄巷，躲开看不见的矮路障。蹭到会切换到俯视图，并开出一张维修单。A first-person rainy night parking and tight-turn driving game with a side mirror.">
+<meta name="claude:search" content="第一人称雨夜开车小游戏。坐在驾驶座上，靠前窗和左后视镜把一辆蓝色面包车左转开进窄巷，躲开看不见的矮路障。开车前先看俯视图认路，练手模式有小地图。蹭到会切换到俯视图，并开出一张维修单。A first-person rainy night parking and tight-turn driving game with a side mirror.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:dark;--bg:#0b0e0e;--panel:#171c1c;--line:#323b3a;--ink:#eef2ee;--dim:#a3afab;--red:#e8372c;--paper:#f4f2ea;--pen:#1c1f1e}
@@ -48,6 +48,11 @@ p{margin:0}
 .two button b{display:block;font-size:18px}.two button span{font-size:13px;color:var(--dim)}
 .go{background:var(--red);color:#fff;font-weight:700}
 .two button.go{border-color:var(--red)}.two button.go span{color:#ffe1dd}
+#brief{background:linear-gradient(#0b0e0e00 62%,#0b0e0ee6 80%,#0b0e0e);pointer-events:none}#brief button{pointer-events:auto;min-height:56px;font-size:18px}
+#labs span{position:absolute;transform:translate(-50%,-50%);background:#000c;border-radius:8px;padding:1px 9px;font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none}
+#labs .r{background:var(--red)}#labs .h{background:#f4f2ea;color:#1c1f1e}
+#mini{position:absolute;right:10px;top:10px;width:36%;max-width:190px;aspect-ratio:1;border:3px solid #eef2ee;border-radius:12px;pointer-events:none}
+#view.easy #say{left:10px;transform:none;max-width:56%;text-align:left}
 #slip{justify-content:flex-end;background:none}
 .paper{background:var(--paper);color:var(--pen);padding:16px 18px 14px;border-radius:4px;transform:rotate(-1.2deg);box-shadow:0 10px 0 -4px #0008;max-width:460px;width:100%;margin:auto auto 0}
 .paper h2{font-size:26px;text-align:center;margin-bottom:8px}
@@ -62,6 +67,11 @@ p{margin:0}
       <div class="two"><button id="easy"><b>先练手</b><span>旁边车位空着</span></button><button class="go" id="hard"><b>还原那一晚</b><span>黑车停着，地狱拐角</span></button></div>
       <p class="small">路口按照片估算，纯属游戏，别照着开。</p>
     </section>
+    <section class="card" id="brief" hidden>
+      <p><b id="bt"></b><br>沿着虚线，左转开进窄巷，停到"家"。</p>
+      <button class="go" id="ok">看懂了，上车</button>
+    </section>
+    <div id="labs"></div><div id="mini" hidden></div>
     <section class="card" id="slip" hidden>
       <div class="paper" style="display:block"><h2>维修估价单</h2><div><span>蹭到的地方</span><b id="where"></b></div><div><span>这一下</span><b>¥92,389</b></div><div><span>累计维修费</span><span class="stamp" id="sum"></span></div><p id="why"></p></div>
       <div class="two"><button id="back"><b>退回去接着开</b><span>退回蹭到之前</span></button><button class="go" id="again"><b>从头再来</b><span>我就不信了</span></button></div>
@@ -127,7 +137,7 @@ function roll(c,d,s){const t=c.t+d*s/RMIN,m=(c.t+t)/2;return{x:c.x+d*Math.cos(m)
 
 /* ---------- scene ---------- */
 const R=new T.WebGLRenderer({canvas:$('gl'),antialias:true,preserveDrawingBuffer:true});
-R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.55;
+R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.85;
 const S=new T.Scene();S.background=new T.Color(0x142030);S.fog=new T.Fog(0x142030,12,42);
 const rnd=(()=>{let a=7;return()=>(a=(a*16807)%2147483647)/2147483647})();
 const tex=(w,h,f,rx=1,ry=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
@@ -204,6 +214,9 @@ const rg=new T.BufferGeometry();rg.setAttribute('position',new T.BufferAttribute
 const gt=tex(64,64,g=>{const q=g.createRadialGradient(32,32,1,32,32,32);q.addColorStop(0,'#fff6dc');q.addColorStop(.25,'#ffe9b866');q.addColorStop(1,'#ffe9b800');g.fillStyle=q;g.fillRect(0,0,64,64)});const halos=[-1,1].map(k=>{const q=new T.Sprite(new T.SpriteMaterial({map:gt,blending:T.AdditiveBlending,transparent:true,depthWrite:false}));q.position.set(3.98,.63,k*.6);q.scale.setScalar(1.3);q.layers.set(1);me.add(q);return q});
 const mark=new T.Mesh(new T.RingGeometry(.34,.46,40),new T.MeshBasicMaterial({color:0xff3b2e,depthTest:false,transparent:true}));mark.rotation.x=-Math.PI/2;mark.position.y=2.2;mark.renderOrder=9;mark.visible=false;S.add(mark);
 
+const path=new T.Group();S.add(path);{const cv=new T.CatmullRomCurve3([[2.6,3.05],[.6,3.02],[-.9,2.3],[-1.75,.7],[-1.8,-1.4],[-1.8,-3.5]].map(([x,y])=>new T.Vector3(x,.07,-y))),m=new T.MeshBasicMaterial({color:0xffe04a});
+  for(let i=0;i<13;i++){const u=(i+.5)/13,p=cv.getPointAt(u),q=cv.getTangentAt(u),o=add(new T.PlaneGeometry(.17,.42),m,p.x,.07,p.z,path);o.rotation.set(-Math.PI/2,0,Math.atan2(-q.x,-q.z)*1);}
+  const g=add(new T.PlaneGeometry(2.6,1.5),new T.MeshBasicMaterial({color:0xffe04a,transparent:true,opacity:.42}),-1.75,.06,4.4,path);g.rotation.x=-Math.PI/2}
 /* cameras */
 const eye=new T.PerspectiveCamera(74,1,.05,60);eye.layers.enable(2);eye.rotation.order='YXZ';eye.position.set(1.62,1.44,.36);me.add(eye);
 const rear=new T.PerspectiveCamera(46,.8,.05,40);rear.layers.enable(1);rear.rotation.order='YXZ';rear.position.set(2.42,1.13,-1.03);me.add(rear);
@@ -211,9 +224,9 @@ const top=new T.PerspectiveCamera(46,1,.5,80);top.layers.enable(1);S.add(top);
 const RT=new T.WebGLRenderTarget(320,400,{samples:4}),qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);
 const qg=new T.PlaneGeometry(2,2);{const u=qg.attributes.uv;for(let i=0;i<4;i++)u.setX(i,1-u.getX(i))}
 qs.add(new T.Mesh(qg,new T.MeshBasicMaterial({map:RT.texture})));RT.texture.colorSpace=T.SRGBColorSpace;
-let W=1,H=1,mr={x:0,y:0,w:1,h:1},rc=$('rain').getContext('2d'),wet=[],wipe=0;
+let labW='',W=1,H=1,mr={x:0,y:0,w:1,h:1},rc=$('rain').getContext('2d'),wet=[],wipe=0;
 function size(){const b=$('view').getBoundingClientRect(),m=$('mirror').getBoundingClientRect();W=b.width;H=b.height;if(!W||!H)return;R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setSize(W,H,false);
-  eye.aspect=top.aspect=W/H;eye.fov=W>H?58:74;eye.updateProjectionMatrix();top.updateProjectionMatrix();mr={x:m.left-b.left+6,y:b.bottom-m.bottom+6,w:m.width-12,h:m.height-12};$('rain').width=W;$('rain').height=H;$('mlab').style.bottom=(b.bottom-m.top+4)+'px';wet=[]}
+  eye.aspect=top.aspect=W/H;eye.fov=W>H?64:84;eye.updateProjectionMatrix();top.updateProjectionMatrix();mr={x:m.left-b.left+6,y:b.bottom-m.bottom+6,w:m.width-12,h:m.height-12};$('rain').width=W;$('rain').height=H;$('mlab').style.bottom=(b.bottom-m.top+4)+'px';wet=[]}
 new ResizeObserver(size).observe($('view'));
 
 /* ---------- sound ---------- */
@@ -228,8 +241,10 @@ const yen=n=>'¥'+n.toLocaleString('en-US');
 function hud(){$('fee').textContent=yen(fee);$('rev').textContent=revs+' 把';$('pk').textContent=peeks+' 次'}
 let sayT=0;function say(s,t=3.5){$('say').textContent=s;$('say').hidden=!s;sayT=t}
 function setSteer(s){steer=Math.max(-1,Math.min(1,s));if(Math.abs(steer)<.03)steer=0;$('wg').setAttribute('transform',`rotate(${-steer*150})`);const p=Math.round(Math.abs(steer)*100);$('deg').textContent=p?(steer>0?'向左 ':'向右 ')+p+'%':'方向回正';$('wheel').setAttribute('aria-valuenow',Math.round(-steer*100))}
-function show(id){for(const k of['start','slip','win'])$(k).hidden=k!==id;const p=!id;$('mirror').hidden=$('mlab').hidden=!p;if(p)size()}
-function begin(h,keep){hard=h;black.visible=h;car=home();revs=peeks=0;if(!keep)fee=0;gear=lastGear=v=0;hist=[];crash=null;mark.visible=false;look={y:0,p:0};mode='drive';topk=0;clock=0;setSteer(0);hud();show('');audio();say('先直着往前开，再慢慢向左打')}
+function show(id){for(const k of['start','brief','slip','win'])$(k).hidden=k!==id;const p=!id&&mode==='drive';$('mini').hidden=!(p&&!hard);$('view').classList.toggle('easy',!hard);if(id!=='brief')$('labs').innerHTML='';$('mirror').hidden=$('mlab').hidden=!p;if(p)size()}
+function begin(h,keep){hard=h;black.visible=h;car=home();revs=peeks=0;if(!keep)fee=0;gear=lastGear=v=0;hist=[];crash=null;mark.visible=false;look={y:0,p:0};mode='brief';topk=1;clock=0;setSteer(0);hud();audio();say('');$('bt').textContent=h?'黑车停着，一把过不去，要倒车。':'旁边车位空着，可以借用一下。';show('brief')}
+function go(){if(mode!=='brief')return;mode='drive';topk=0;show('');say(hard?'先直走，再向左打。看不清就下车看':'先直走，再向左打。看右上角的地图',5)}
+function labels(){const L=[['你的车',5.4,3.05,''],['矮路障，别碰',1.9,.55,'r'],['家',-1.75,-4.4,'h']];if(hard)L.push(['黑车',-4.4,-.8,'']);top.updateMatrixWorld();$('labs').innerHTML=L.map(([t,x,y,c])=>{const p=new T.Vector3(x,.6,-y).project(top);return`<span class="${c}" style="left:${(p.x+1)/2*W}px;top:${(1-p.y)/2*H}px">${t}</span>`}).join('')}
 function bump(c){crash=c;mode='crash';v=gear=0;fee+=FEE;hud();scrape();try{navigator.vibrate&&navigator.vibrate(180)}catch(e){}mark.position.set(c.x,2.2,-c.y);mark.visible=true;say('');
   $('where').textContent=c.part;$('sum').textContent=yen(fee);
   $('why').textContent=c.n==='矮路障'?'它又矮又黑，车一靠近就从车窗里消失了，只能在左后视镜里找它。':c.n==='黑车'?'车头甩得太靠外，碰到旁边的黑车了。':'碰到的是'+c.n+'。';
@@ -250,16 +265,19 @@ function step(dt){clock+=dt;if(sayT>0&&(sayT-=dt)<=0)$('say').hidden=true;
 const d2=n=>n*Math.PI/180;
 function draw(dt=0){if(!W||!H)return;
   me.position.set(car.x,0,-car.y);me.rotation.y=car.t;rim.rotation.x=steer*2.6;
-  const up=topk>.35;const st=mode==='start';hemi.intensity=up?(st?1.3:2.3):1.15;S.fog.near=up&&!st?40:12;S.fog.far=up&&!st?90:42;for(const l of lamps)l.intensity=l.i*(up&&!st?.35:1);drops.visible=!up;spot.intensity=up?40:95;
+  const up=topk>.35;const st=mode==='start';hemi.intensity=up?(st?1.3:2.3):1.5;S.fog.near=up&&!st?40:12;S.fog.far=up&&!st?90:42;for(const l of lamps)l.intensity=l.i*(up&&!st?.35:1);drops.visible=!up;path.visible=up&&!st;spot.intensity=up?40:95;
   if(!up&&!still){for(let i=0;i<N;i++){const r=rs[i];r[1]-=dt*9;if(r[1]<0)r[1]+=6;const x=car.x+r[0],z=-car.y+r[2];rp.set([x,r[1],z,x+.02,r[1]+.26,z],i*6)}rg.attributes.position.needsUpdate=true}
   for(const q of halos)q.visible=st;for(const o of tall){o.scale.y=up&&!st?.24:1;o.position.y=4.25*o.scale.y}mark.scale.setScalar(1+.12*Math.sin(clock*7));
   let cam=eye;if(up){cam=top;const s=mode==='start',k=(topk-.35)/.65,h=(W>H?13:19)-(crash?5:0)*k,fx=crash?crash.x*.6+car.x*.25:s?1.2:-.6,fy=crash?crash.y*.6+car.y*.4-4.2:s?-.6:.2;
-    if(s){top.position.set(-1.9,1.2,-.2);top.lookAt(3.6,W>H?.3:-1.15,-2.55)}else{top.position.set(fx,h,-fy+.01);top.lookAt(fx,0,-fy)}}
+    if(mode==='brief'){const z=W>H?13:Math.max(17,13.6/(2*Math.tan(d2(23))*W/H));top.position.set(.9,z,(W>H?1.4:z*.15)+.01);top.lookAt(.9,0,W>H?1.4:z*.15);if(!$('labs').childElementCount||labW!==W+'x'+H){labW=W+'x'+H;labels()}}
+    else if(s){top.position.set(-1.9,1.2,-.2);top.lookAt(3.6,W>H?.3:-1.15,-2.55)}else{top.position.set(fx,h,-fy+.01);top.lookAt(fx,0,-fy)}}
   else{eye.rotation.y=-Math.PI/2+look.y+steer*.36;eye.rotation.x=-.17+look.p}
   R.setViewport(0,0,W,H);R.setScissorTest(false);
   if(!up&&mode==='drive'){rear.rotation.y=Math.PI/2-d2(7);rear.rotation.x=-d2(tilt?33:12);R.setRenderTarget(RT);R.render(S,rear);R.setRenderTarget(null)}
   R.render(S,cam);
   if(!up&&mode==='drive'){const tm=R.toneMapping;R.toneMapping=T.NoToneMapping;R.setScissorTest(true);R.setScissor(mr.x,mr.y,mr.w,mr.h);R.setViewport(mr.x,mr.y,mr.w,mr.h);R.render(qs,qc);R.setScissorTest(false);R.setViewport(0,0,W,H);R.toneMapping=tm}
+  if(!up&&mode==='drive'&&!hard){const b=$('view').getBoundingClientRect(),m=$('mini').getBoundingClientRect(),x=m.left-b.left+3,y=b.bottom-m.bottom+3,w=m.width-6,h=hemi.intensity,f=[S.fog.near,S.fog.far];hemi.intensity=2.6;S.fog.near=40;S.fog.far=90;path.visible=true;drops.visible=false;for(const o of tall){o.scale.y=.24;o.position.y=1.02}
+    top.aspect=1;top.position.set(-.1,14.5,.01);top.lookAt(-.1,0,0);top.updateProjectionMatrix();R.setScissorTest(true);R.setScissor(x,y,w,w);R.setViewport(x,y,w,w);R.render(S,top);R.setScissorTest(false);R.setViewport(0,0,W,H);top.aspect=W/H;top.updateProjectionMatrix();hemi.intensity=h;[S.fog.near,S.fog.far]=f}
   glassRain(dt,up||mode==='start')}
 function glassRain(dt,off){rc.clearRect(0,0,W,H);if(off)return;
   if(!still){wipe+=dt;for(let i=0;i<4;i++)if(wet.length<150)wet.push({x:Math.random()*W,y:Math.random()*H*.9,r:.8+Math.random()*2.4,a:.2+Math.random()*.4})}
@@ -277,13 +295,13 @@ hold($('fwd'),1);hold($('bak'),-1);
 {const c=$('gl');let p=null;c.addEventListener('pointerdown',e=>{p=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(!p)return;look.y=Math.max(-1.2,Math.min(1.7,look.y+(e.clientX-p[0])*.005));look.p=Math.max(-.5,Math.min(.3,look.p+(e.clientY-p[1])*.004));p=[e.clientX,e.clientY]});for(const k of['pointerup','pointercancel'])c.addEventListener(k,()=>{p=null;look={y:0,p:0}})}
 addEventListener('keydown',e=>{if(mode!=='drive')return;const k=e.key;if(k==='ArrowUp')gear=1;else if(k==='ArrowDown')gear=-1;else if(k==='ArrowLeft')setSteer(steer+.08);else if(k==='ArrowRight')setSteer(steer-.08);else return;e.preventDefault()});
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown')gear=0});addEventListener('blur',()=>gear=0);
-$('easy').onclick=()=>begin(false);$('hard').onclick=()=>begin(true);$('again').onclick=()=>begin(hard,true);$('back').onclick=undo;$('next').onclick=()=>begin(true);$('peek').onclick=peek;
+$('easy').onclick=()=>begin(false);$('hard').onclick=()=>begin(true);$('again').onclick=()=>begin(hard,true);$('back').onclick=undo;$('next').onclick=()=>begin(true);$('peek').onclick=peek;$('ok').onclick=go;
 $('tilt').onclick=()=>{tilt^=1;$('tilt').setAttribute('aria-pressed',!!tilt)};
 $('snd').onclick=()=>{snd=!snd;$('snd').textContent=snd?'声音开':'声音关';$('snd').setAttribute('aria-pressed',snd);if(A)snd?A.resume():A.suspend();else audio()};
 $('copy').onclick=async()=>{const s=`雨夜左转｜${$('ws').textContent}你来试试？`;try{await navigator.clipboard.writeText(s);$('copy').firstChild.textContent='已复制'}catch(e){$('copy').firstChild.textContent='请截图分享'}setTimeout(()=>$('copy').firstChild.textContent='复制成绩',2000)};
 /* ---------- loop ---------- */
-const G=window.G={run:true,step,draw,hit,roll,home,setSteer,begin,peek,get s(){return{car,mode,fee,revs,steer,crash}},set gear(g){gear=g},set car(c){car=c},set tilt(k){tilt=k},set hard(h){hard=h}};
-function boot(d){car=home();black.visible=true;hud();show('start');size();if(d&&d.mode==='drive'){begin(d.hard,false);car=d.car;fee=d.fee;revs=d.revs;peeks=d.peeks;setSteer(d.steer);hud()}
+const G=window.G={run:true,step,draw,hit,roll,home,setSteer,begin,go,peek,get s(){return{car,mode,fee,revs,steer,crash}},set gear(g){gear=g},set car(c){car=c},set tilt(k){tilt=k},set hard(h){hard=h}};
+function boot(d){car=home();black.visible=true;hud();show('start');size();if(d&&d.mode==='drive'){begin(d.hard,false);go();car=d.car;fee=d.fee;revs=d.revs;peeks=d.peeks;setSteer(d.steer);hud()}
   let l=performance.now();(function f(n){const dt=Math.min(.05,(n-l)/1000);l=n;if(G.run&&!document.hidden){step(dt);draw(dt)}requestAnimationFrame(f)})(l)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({mode,hard,car,fee,revs,peeks,steer}));hot?.ready?hot.ready(boot):boot(hot?.data);
 }
